@@ -3,3 +3,5 @@
 .pytest_cache/
 
 hyperion-2026-ps2-1/
+
+.vscode/
