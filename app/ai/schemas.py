@@ -1,6 +1,5 @@
 from enum import Enum
-from typing import Any
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class IncidentCategory(str, Enum):
@@ -33,6 +32,11 @@ class IncidentInput(BaseModel):
     service_name: str | None = Field(default=None, description="Affected service or component name if known.")
     environment: str = Field(default="production", description="Target environment such as staging or production.")
 
+    @field_validator("symptoms", "logs", mode="after")
+    @classmethod
+    def _clean_string_items(cls, items: list[str]) -> list[str]:
+        return [item.strip() for item in items if item and item.strip()]
+
 
 class Hypothesis(BaseModel):
     cause: str = Field(..., description="Candidate root cause; must not be treated as confirmed fact.")
@@ -43,7 +47,7 @@ class Hypothesis(BaseModel):
 
 class ToolRequest(BaseModel):
     tool_name: str = Field(..., description="Name of an approved read/investigation tool.")
-    arguments: dict[str, Any] = Field(default_factory=dict, description="Structured tool parameters; never raw shell commands.")
+    arguments: dict[str, object] = Field(default_factory=dict, description="Structured tool parameters; never raw shell commands.")
     reason: str = Field(..., description="Why this tool call is needed to gather evidence.")
 
 
@@ -76,3 +80,4 @@ class TriageReport(BaseModel):
         if self.status == IncidentStatus.READY_FOR_REMEDIATION and not self.hypotheses:
             raise ValueError("ready_for_remediation requires at least one hypothesis.")
         return self
+    
